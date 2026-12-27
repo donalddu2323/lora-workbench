@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <title>LoRa</title>
+  <rect width="16" height="16" rx="3" fill="#101315"/>
+  <!-- Stacked letters keep the counters open at the tab's native 16 px. -->
+  <g fill="#edf0ec" fill-rule="evenodd">
+    <path d="M2 1h2v5h3v1H2z"/>
+    <path d="M10 3h3l1 1v2l-1 1h-3L9 6V4zm1 1v2h1V4z"/>
+  </g>
+  <g fill="#f9a45d" fill-rule="evenodd">
+    <path d="M2 9h4l1 1v2l-1 1 2 2H6l-2-2v2H2zm2 1v2h1v-2z"/>
+    <path d="M9 10h4l1 1v4h-4l-1-1v-1l1-1h2v-1H9zm2 3v1h1v-1z"/>
+  </g>
+</svg>

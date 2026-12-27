@@ -1,0 +1,83 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="An offline LoRa configuration workbench for Semtech LR2021. Airtime, coding rates, packet timing, sensitivity, and link budget.">
+  <title>LR2021 · LoRa Workbench</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" sizes="any">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="airtime.js"></script>
+  <script defer src="calculator.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar"><a href="#" class="brand" aria-label="LoRa Workbench home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 23V9m7 18V5m7 18V9m7 10v-6"/></svg><span>LoRa<span class="brand-light">Workbench</span></span></a><div class="top-right"><span class="status-dot"></span><span>IN-BROWSER</span><a href="#reference">Documentation ↗</a></div></header>
+  <main>
+    <div class="page-heading"><div><p class="eyebrow">SEMTECH LR2021 <span>/</span> GENERATION 4</p><h1>Every symbol counts<span>.</span></h1><p class="intro">Configure your radio. Understand the tradeoffs.</p></div><div class="heading-actions"><button id="export" class="button secondary">↓ Export setup</button><button id="pin" class="button primary">＋ Pin to compare</button></div></div>
+    <div class="workspace-tabs" role="tablist" aria-label="Calculator views"><button type="button" id="tab-lora" role="tab" aria-controls="lora-panel" aria-selected="true" tabindex="0">LoRa parameters</button><button type="button" id="tab-link" role="tab" aria-controls="link-panel" aria-selected="false" tabindex="-1">Link budget</button></div>
+    <div id="errors" class="error-box" role="alert" hidden></div>
+    <div id="lora-panel" class="workspace" role="tabpanel" aria-labelledby="tab-lora">
+      <aside class="panel configuration"><div class="panel-heading"><h2><span class="section-number">01</span> LoRa configuration</h2><button id="reset" class="text-button">Reset</button></div>
+        <form id="configuration" novalidate>
+          <div class="form-section"><div class="section-label">MODULATION <span id="path-label">LF PATH</span></div>
+            <label for="frequency">Carrier frequency <span>MHz</span></label><input id="frequency" type="number" min="150" max="2500" step="0.001" value="868"><div class="presets" aria-label="Frequency presets"><button type="button" data-frequency="434">434</button><button type="button" data-frequency="868" class="selected">868</button><button type="button" data-frequency="915">915</button><button type="button" data-frequency="2450">2450</button></div>
+            <label for="sf">Spreading factor <span>SF</span></label><div class="sf-control" id="sf-buttons" role="group" aria-label="Spreading factor"></div><select id="sf" class="sr-only" aria-label="Spreading factor"></select>
+            <label for="bandwidth">Signal bandwidth <span>kHz</span></label><select id="bandwidth"></select><p class="field-note">“800 kHz” uses 812.5 kHz actual bandwidth.</p>
+            <label for="cr">Coding rate <span>FEC</span></label><select id="cr"></select><div id="coding-info" class="coding-info"></div>
+            <label for="ldro">Low data rate optimization</label><select id="ldro"><option value="auto">Auto · Semtech recommended</option><option value="on">On · ¼ of modulation bins</option><option value="off">Off · Full modulation bins</option></select>
+          </div>
+          <div class="form-section"><div class="section-label">PACKET</div><div class="two-columns"><div><label for="payload">Payload <span>bytes</span></label><input id="payload" type="number" min="1" max="255" step="1" value="32"></div><div><label for="preamble">Preamble <span>symbols</span></label><input id="preamble" type="number" min="1" max="65535" step="1" value="8"></div></div>
+            <label for="header">Header mode</label><select id="header"><option value="explicit">Explicit · Variable length</option><option value="implicit">Implicit · Fixed length</option></select><label class="switch-row" for="crc"><span>Payload CRC <small>16-bit integrity check</small></span><input id="crc" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+          </div>
+          <div class="form-section"><div class="section-label">SCHEDULING</div><div class="two-columns"><div><label for="dutyLimit">Duty target <span>%</span></label><input id="dutyLimit" type="number" min="0.001" max="100" step="0.1" value="1"></div><div><label for="interval">TX interval <span>s</span></label><input id="interval" type="number" min="0.000001" value="10" step="0.1"></div></div><p class="field-note">Interval is start-to-start. Duty target is your engineering input, not a regional compliance check.</p>
+          </div>
+        </form><div class="configuration-footer"><span class="status-dot"></span> Calculated in your browser. No data leaves this page.</div>
+      </aside>
+      <div class="results-column">
+        <div class="results-heading"><div><span class="live-dot"></span> LIVE ANALYSIS <span id="active-profile" class="profile"></span></div><span id="result-status" class="badge">PHY CALCULATION</span></div>
+        <div id="results">
+          <section class="metrics" aria-label="Key results" aria-live="polite">
+            <article class="metric featured"><div class="metric-label">TIME ON AIR <span>↗</span></div><div class="metric-value" id="metric-toa">—</div><p id="toa-detail">Total packet duration</p></article>
+            <article class="metric"><div class="metric-label">NOMINAL BITRATE <span>≈</span></div><div class="metric-value" id="metric-bitrate">—</div><p>After FEC & LDRO, before packet overhead</p></article>
+            <article class="metric"><div class="metric-label">SENSITIVITY <span>◉</span></div><div class="metric-value" id="metric-sensitivity">—</div><p id="sensitivity-detail">Datasheet typical</p></article>
+            <article class="metric"><div class="metric-label">SYMBOL TIME <span>◷</span></div><div class="metric-value" id="metric-symbol-time">—</div><p id="chirp-detail">Chirp slope: —</p><p id="symbol-detail">Duration of one LoRa symbol</p></article>
+          </section>
+          <section class="panel packet-panel"><div class="panel-heading"><h2><span class="section-number">02</span> Packet anatomy</h2><span id="packet-total" class="mono muted"></span></div><div class="packet-content"><div class="packet-title"><div><h3>Your packet, on the air.</h3><p>Physical coding regions, drawn to scale.</p></div><span id="timing-basis" class="badge"></span></div><div id="timeline" class="timeline" aria-label="Packet timing diagram"></div><div id="time-axis" class="time-axis"></div><div id="timeline-legend" class="timeline-legend"></div><div class="logical-packet" id="logical-packet"></div><p class="field-note anatomy-note">Payload and CRC bits share FEC/interleaver symbols, including the initial block. They do not have independent on-air boundaries.</p><details class="timing-details"><summary>Timing breakdown <span>＋</span></summary><div class="table-scroll"><table><thead><tr><th>Region</th><th>Symbols</th><th>Start</th><th>Duration</th><th>End</th></tr></thead><tbody id="timing-rows"></tbody></table></div></details></div></section>
+          <section class="panel modem-panel"><div class="panel-heading"><h2><span class="section-number">03</span> Modem & throughput</h2></div><dl id="modem-values" class="value-list"></dl><div class="efficiency"><div><span>Payload / raw modulation rate</span><b id="efficiency-label"></b></div><div class="meter"><span id="efficiency-fill"></span></div></div></section>
+          <section class="panel coding-panel"><div class="panel-heading"><h2><span class="section-number">04</span> Explore coding rates</h2><span class="muted small">Same packet · All nine modes</span></div><div class="coding-chart-heading"><span>Mode</span><span>Time on air</span><span>Nominal rate</span></div><div id="coding-chart"></div><p class="coding-footnote">~ marks estimated airtime. CR8 and CR9 include 8 extra information bits before FEC in both header modes. Click a row to apply it.</p></section>
+          <details class="panel notes-panel" id="assumptions"><summary>Calculation notes & assumptions <span id="note-count" class="badge"></span><span>＋</span></summary><ul id="warnings"></ul></details>
+        </div>
+      </div>
+    </div>
+    <div id="link-panel" class="workspace" role="tabpanel" aria-labelledby="tab-link" hidden>
+      <aside class="panel configuration"><div class="panel-heading"><h2><span class="section-number">01</span> Link parameters</h2><button id="reset-link" class="text-button">Reset link</button></div>
+        <form id="link-configuration" novalidate>
+          <div class="form-section"><div class="section-label">TRANSMITTER & RECEIVER</div><div class="two-columns"><div><label for="txPower">TX power <span>dBm</span></label><input id="txPower" type="number" min="-9.5" max="22" step="0.5" value="14"></div><div><label for="fadeMargin">Fade margin <span>dB</span></label><input id="fadeMargin" type="number" min="0" max="100" step="0.5" value="10"></div></div>
+            <label class="switch-row" for="boost"><span>RX boost <small>Match datasheet reference</small></span><input id="boost" type="checkbox" checked><span class="switch" aria-hidden="true"></span></label>
+            <label for="sensitivityMode">Sensitivity source</label><select id="sensitivityMode"><option value="reference">Datasheet CR4/5 reference</option><option value="custom">My measured sensitivity</option></select><div id="custom-sensitivity-field" hidden><label for="customSensitivity">Measured sensitivity <span>dBm</span></label><input id="customSensitivity" type="number" min="-180" max="0" step="0.1" value="-127.5"></div>
+          </div>
+          <div class="form-section"><div class="section-label">ANTENNAS & LOSSES</div><div class="two-columns"><div><label for="txGain">TX gain <span>dBi</span></label><input id="txGain" type="number" value="0" step="0.1"></div><div><label for="rxGain">RX gain <span>dBi</span></label><input id="rxGain" type="number" value="0" step="0.1"></div><div><label for="txLoss">TX loss <span>dB</span></label><input id="txLoss" type="number" min="0" value="0" step="0.1"></div><div><label for="rxLoss">RX loss <span>dB</span></label><input id="rxLoss" type="number" min="0" value="0" step="0.1"></div></div>
+            <label for="pathLoss">Assumed path loss <span>dB</span></label><input id="pathLoss" type="number" min="0" max="300" step="0.5" value="120">
+          </div>
+        </form><div class="configuration-footer"><span class="status-dot"></span> Uses the active configuration from the LoRa parameters tab.</div>
+      </aside>
+      <div class="results-column"><div class="link-context"><div><p class="eyebrow">ACTIVE LORA CONFIGURATION</p><p id="link-profile" class="mono"></p></div><button type="button" id="edit-lora" class="button secondary">Edit LoRa parameters</button></div>
+        <div id="link-results">
+          <section class="metrics" aria-label="Link budget results" aria-live="polite">
+            <article class="metric featured"><div class="metric-label">RADIO LINK BUDGET <span>⌁</span></div><div class="metric-value" id="metric-budget">—</div><p id="budget-detail">TX power − receiver sensitivity</p></article>
+            <article class="metric"><div class="metric-label">EIRP <span>↗</span></div><div class="metric-value" id="metric-eirp">—</div><p>TX power + antenna gain − TX loss</p></article>
+            <article class="metric"><div class="metric-label">MAX. PATH LOSS <span>≈</span></div><div class="metric-value" id="metric-path-loss">—</div><p>Includes both antenna gains and cable losses</p></article>
+            <article class="metric"><div class="metric-label">LINK MARGIN <span>◉</span></div><div class="metric-value" id="metric-margin">—</div><p>Received signal − sensitivity, before reserve</p></article>
+          </section>
+          <section class="panel"><div class="panel-heading"><h2><span class="section-number">02</span> Link analysis</h2><span id="link-basis" class="badge"></span></div><dl id="link-values" class="value-list"></dl><div class="margin-summary" id="margin-summary"></div></section>
+          <details class="panel notes-panel" id="link-assumptions"><summary>Link calculation notes & assumptions <span id="link-note-count" class="badge"></span><span>＋</span></summary><ul id="link-warnings"></ul></details>
+        </div>
+      </div>
+    </div>
+    <section id="comparison" class="panel comparison-panel"><div class="panel-heading"><h2><span class="section-number">05</span> Configuration comparison <span id="pin-count" class="muted small">0 / 4</span></h2><button id="clear-pins" class="text-button">Clear all</button></div><div id="comparison-content" class="comparison-content"><div class="empty-state"><span>＋</span><div><h3>A little perspective goes a long way.</h3><p>Pin up to four setups to compare the active tab’s results side by side.</p></div></div></div></section>
+    <section id="reference" class="reference"><div><p class="eyebrow">BUILT ON THE DOCUMENTATION</p><h2>Traceable numbers.<br>Visible assumptions.</h2><p>The calculator distinguishes published specifications, mathematical results, and estimates. Open the notes before using a new coding mode.</p></div><div class="reference-links"><a href="https://www.semtech.com/products/wireless-rf/lora-plus/lr2021" target="_blank" rel="noreferrer"><span>01</span><div>Semtech LR2021<small>Product page & latest document downloads</small></div>↗</a><a href="https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8924/600_62785538.LR20xxDatasheet_V2_1.pdf" target="_blank" rel="noreferrer"><span>02</span><div>Datasheet · Revision 2.1<small>Verified reference · Tables 3-17, 3-18 & Chapter 9</small></div>↗</a><a href="https://npgo22.github.io/ALI2ProposalDocs/datasheets/LR2021/62236824.AN1200_102_LR2021_LoraPerformance_Rev1_0.pdf" target="_blank" rel="noreferrer"><span>03</span><div>AN1200.102 · LoRa performance<small>Revision 1.0 · Coding enhancements & sensitivity</small></div>↗</a><a href="docs/METHODS.md" target="_blank"><span>04</span><div>Methods & limitations<small>Formulas, source discrepancy & validation details</small></div>↗</a></div></section>
+    <footer><span>LoRa Workbench <b>/</b> LR2021</span><span>LoRa PHY · Independent engineering tool · No hardware connection</span><a href="tests/index.html">Run calculation tests ↗</a></footer>
+  </main><div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
+

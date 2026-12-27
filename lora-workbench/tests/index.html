@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>LR2021 calculation tests</title>
+    <style>
+        body {
+            background: #101719;
+            color: #e1ebe7;
+            font: 14px Consolas, monospace;
+            padding: 30px;
+            line-height: 1.6
+        }
+
+        a {
+            color: #f9a45d
+        }
+
+        .pass {
+            color: #7fcab0
+        }
+
+        .fail {
+            color: #ff9d8b
+        }
+
+        iframe {
+            width: 1400px;
+            height: 900px;
+            border: 0;
+            display: block;
+            margin-top: 30px
+        }
+    </style>
+    <script defer src="../airtime.js"></script>
+    <script defer src="../calculator.js"></script>
+    <script defer src="tests.js"></script>
+</head>
+
+<body><a href="../index.html">← Calculator</a>
+    <h1>LR2021 calculation checks</h1>
+    <p id="summary">Running…</p>
+    <pre id="report"></pre><iframe id="app" src="../index.html" title="Workbench integration checks"></iframe>
+</body>
+
+</html>
