@@ -57,10 +57,26 @@
     $('active-profile').textContent='SF'+c.sf+' / '+(c.bandwidth/1000)+' kHz / CR'+c.cr;
     $('link-profile').textContent=c.frequency+' MHz · SF'+c.sf+' / '+(c.bandwidth/1000)+' kHz / CR'+c.cr;
   }
+  function segmentSymbols(s) {
+    const unit = s.symbols === 1 ? ' symbol' : ' symbols';
+    return number(s.symbols, 4) + unit + (s.name === 'SFD' ? ' − 1 chip' : '');
+  }
+
+  function segmentTiming(s) {
+    return segmentSymbols(s) + ' · ' + duration(s.duration);
+  }
+
   function renderTimeline(r) {
-    $('timeline').innerHTML=r.segments.map((s,i)=>'<button type="button" class="'+s.color+'" style="flex:'+(100*s.duration/r.toa)+' 1 0" data-segment="'+i+'" title="'+esc(s.name+': '+duration(s.duration)+'; '+s.description)+'" aria-label="'+esc(s.name+', '+duration(s.duration))+'">'+(s.duration/r.toa>.07?'<span class="segment-label">'+esc(s.name.toUpperCase())+'</span>':'')+'</button>').join('');
+    $('timeline').innerHTML=r.segments.map((s,i)=>'<button type="button" class="'+s.color+'" style="flex:'+(100*s.duration/r.toa)+' 1 0" data-segment="'+i+'" title="'+esc(s.name+': '+segmentTiming(s)+'; '+s.description)+'" aria-label="'+esc(s.name+', '+segmentTiming(s))+'">'+(s.duration/r.toa>.07?'<span class="segment-label">'+esc(s.name.toUpperCase())+'</span>':'')+'</button>').join('');
     $('time-axis').innerHTML=[0,.25,.5,.75,1].map(t=>'<span>'+(t ? estimateMark(r) : '')+esc(duration(r.toa*t,2))+'</span>').join('');
-    $('timeline-legend').innerHTML=r.segments.map((s,i)=>'<button type="button" class="legend-item '+s.color+'" data-segment="'+i+'"><span class="swatch"></span><span>'+esc(s.name)+'<small>'+esc(duration(s.duration))+'</small></span></button>').join('');
+    $('timeline-legend').innerHTML = r.segments.map((s, i) => `
+      <button type="button" class="legend-item ${s.color}" data-segment="${i}">
+        <span class="swatch"></span>
+        <span>${esc(s.name)}
+          <small class="segment-symbols">${esc(segmentSymbols(s))}</small>
+          <small>${esc(duration(s.duration))}</small>
+        </span>
+      </button>`).join('');
     $('timing-rows').innerHTML=r.segments.map(s=>'<tr><td>'+esc(s.name)+'</td><td>'+number(s.symbols,4)+(s.name==='SFD'?' − 1 chip':'')+'</td><td>'+esc(duration(s.start))+'</td><td>'+esc(duration(s.duration))+'</td><td>'+esc(duration(s.end))+'</td></tr>').join('');
     $('logical-packet').innerHTML='<span>PHY FIELDS</span>'+(r.config.header==='explicit'?'<span class="on">Header + header check</span>':'<span>Implicit · No header</span>')+'<span>'+r.config.payload+' B payload</span><span>'+(r.config.crc?'2 B CRC':'CRC off')+'</span><span>FEC '+r.rate.ratio+'</span>';
     $('packet-total').textContent=estimateMark(r)+number(r.totalSymbols,5)+' symbol periods';
@@ -177,7 +193,7 @@
     render();
   }));
   $('coding-chart').addEventListener('click',e=>{const b=e.target.closest('[data-cr]');if(b){$('cr').value=b.dataset.cr;render();}});
-  function segmentClick(e) {const b=e.target.closest('[data-segment]');if(b&&current.valid){const s=current.segments[Number(b.dataset.segment)];toast(s.name+': '+duration(s.duration)+' · '+s.description);}}
+  function segmentClick(e) {const b=e.target.closest('[data-segment]');if(b&&current.valid){const s=current.segments[Number(b.dataset.segment)];toast(s.name+': '+segmentTiming(s)+' · '+s.description);}}
   $('timeline').addEventListener('click',segmentClick);$('timeline-legend').addEventListener('click',segmentClick);
   $('reset').addEventListener('click',()=>{const c=read();fields.filter(k=>!linkFields.includes(k)).forEach(k=>c[k]=engine.defaults[k]);write(c);const adjusted=clampTxPower();render();toast('LoRa parameters reset. Link parameters kept.'+(adjusted?' TX power adjusted to the LF limit.':''));});
   $('reset-link').addEventListener('click',()=>{const c=read();linkFields.forEach(k=>c[k]=engine.defaults[k]);write(c);clampTxPower();render();toast('Link parameters reset. LoRa parameters kept.');});
